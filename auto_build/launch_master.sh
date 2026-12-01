@@ -311,7 +311,7 @@ cat $statusMasterFile
 echo Final status is $overallStatus
 
 # Send mail with the status
-mailto="oleg.alexandrov@gmail.com"
+mailto="oleg.alexandrov@gmail.com scott.t.mcmichael@nasa.gov"
 subject="ASP build $timestamp status is $overallStatus"
 msmtp=/home/oalexan1/miniconda3/envs/gh/bin/msmtp
 echo -e "Subject: $subject\n\n$(cat status_master.txt)" | $msmtp $mailto
