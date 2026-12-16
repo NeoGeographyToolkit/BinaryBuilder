@@ -47,6 +47,11 @@ PROGRAM="${LIBEXEC}/${EXEC_NAME}"
 # Path to USGS CSM plugins
 export CSM_PLUGIN_PATH="${TOPLEVEL}/lib/csmplugins"
 
+# SpiceQL finds its database via this or CONDA_PREFIX, and no conda env is active here
+if [ -d "${TOPLEVEL}/etc/SpiceQL/db" ]; then
+    export SPICEQL_CONFIG_DIR="${TOPLEVEL}/etc/SpiceQL/db"
+fi
+
 if [ "$(echo $PROGRAM | grep sparse_disp)" != "" ] &&
     [ "$ASP_PYTHON_MODULES_PATH" != "" ]; then
     # For sparse_disp we must not use ASP's libraries,
