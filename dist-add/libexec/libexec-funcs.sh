@@ -73,7 +73,7 @@ check_isis() {
 }
 
 check_libc() {
-    local curent="$(libc_version)"
+    local current="$(libc_version)"
     if ! version_comp "$current" "$BAKED_LIBC_VERSION" ; then
         msg "This version of Stereo Pipeline requires a libc version of $BAKED_LIBC_VERSION"
         die "but your operating system features an older $current"

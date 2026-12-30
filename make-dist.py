@@ -9,7 +9,7 @@ if sys.version_info < (2, 6, 1):
 
 from BinaryDist import grep, DistManager, DistPrefix, run
 
-import logging, copy, re, os, platform
+import logging, copy, re, os, platform, json
 import os.path as P
 from optparse import OptionParser
 from BinaryBuilder import die, program_exists
@@ -135,16 +135,16 @@ def isis_version(isisroot):
     version = raw.split('#')[0].strip().split('.') # Strip out comment first
     return ".".join(version[0:3])
 
-def libc_version():
-    mach = platform.machine()  # x86_64, aarch64, ...
-    locations=['/lib/%s-linux-gnu/libc.so.6' % mach, '/usr/lib/%s-linux-gnu/libc.so.6' % mach,
-               '/lib/x86_64-linux-gnu/libc.so.6', '/lib/i386-linux-gnu/libc.so.6',
-               '/lib/i686-linux-gnu/libc.so.6', '/lib/libc.so.6', '/lib64/libc.so.6', '/lib32/libc.so.6']
-    for library in locations:
-        if P.isfile(library):
-            output = run(library).split('\n')[0]
-            return re.search(r'[^0-9.]*([0-9.]*).*',output).groups()
-    return "FAILED"
+def sysroot_glibc_version(asp_deps_dir):
+    '''The glibc version of the sysroot the ASP dependencies were built against,
+    from the conda sysroot_linux-* package. That is the oldest glibc the
+    shipped binaries need, not the glibc of the build machine.'''
+    metas = glob(P.join(asp_deps_dir, 'conda-meta', 'sysroot_linux-*.json'))
+    if len(metas) != 1:
+        raise Exception('Expected one sysroot_linux-* package in %s/conda-meta, found %d.'
+                        % (asp_deps_dir, len(metas)))
+    with open(metas[0], 'r') as f:
+        return json.load(f)['version']
 
 def check_python_version(asp_deps_dir, python_env):
     ver1 = get_python_version(asp_deps_dir)
@@ -302,10 +302,11 @@ if __name__ == '__main__':
         with mgr.create_file('libexec/constants.sh') as f: # Create constants file
             print('BAKED_ISIS_VERSION="%s"' % isis_version(opt.asp_deps_dir), file=f)
             print('\tFound ISIS version %s' % isis_version(opt.asp_deps_dir))
-            print('BAKED_LIBC_VERSION="%s"' % libc_version(), file=f)
             if get_platform().os == 'linux':
                 # glibc is for Linux only
-                print('\tFound GLIBC version %s' % libc_version())
+                glibc = sysroot_glibc_version(opt.asp_deps_dir)
+                print('BAKED_LIBC_VERSION="%s"' % glibc, file=f)
+                print('\tFound sysroot GLIBC version %s' % glibc)
 
         print('Adding libraries')
         found_set = set()
